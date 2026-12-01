@@ -19,6 +19,13 @@ jobs:
       - name: Generate Xcode Project
         run: xcodegen generate
 
+      - name: Verify Info.plist & Entitlements Intact
+        run: |
+          grep -q "com.apple.networkextension.packet-tunnel" ProxyShareTunnel/Info.plist
+          grep -q "NSLocalNetworkUsageDescription" ProxyShare/Info.plist
+          grep -q "packet-tunnel-provider" ProxyShare/ProxyShare.entitlements
+          grep -q "packet-tunnel-provider" ProxyShareTunnel/ProxyShareTunnel.entitlements
+
       - name: Build Unsigned Archive
         run: |
           xcodebuild \
@@ -33,7 +40,7 @@ jobs:
             DEVELOPMENT_TEAM="" \
             archive
 
-      - name: Package IPA
+      - name: Package & Verify IPA
         run: |
           mkdir -p Payload
           cp -r build/ProxyShare.xcarchive/Products/Applications/ProxyShare.app Payload/
@@ -41,6 +48,7 @@ jobs:
             echo "ERROR: ProxyShareTunnel.appex missing from app bundle!"
             exit 1
           fi
+          plutil -p Payload/ProxyShare.app/PlugIns/ProxyShareTunnel.appex/Info.plist | grep -q "com.apple.networkextension.packet-tunnel"
           zip -qr ProxyShare-unsigned.ipa Payload
 
       - name: Upload Unsigned IPA
